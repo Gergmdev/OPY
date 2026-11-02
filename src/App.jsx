@@ -715,18 +715,21 @@ export default function App() {
         </div>
 
         {/* API Limit Notice */}
-        {apiNotice && (
-          <div className="notice-banner">
-            <span>{apiNotice}</span>
-            <button
-              type="button"
-              onClick={() => setApiNotice(null)}
-              style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}
-            >
-              <CloseIcon />
-            </button>
-          </div>
-        )}
+        <div aria-live="polite">
+          {apiNotice && (
+            <div className="notice-banner">
+              <span>{apiNotice}</span>
+              <button
+                type="button"
+                onClick={() => setApiNotice(null)}
+                style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}
+                aria-label="Close notice"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Active Bookmarks Bar */}
         {onlyBookmarks && (
@@ -775,7 +778,11 @@ export default function App() {
                   <article
                     key={repo.id}
                     onClick={() => setSelectedRepo(repo)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedRepo(repo); } }}
                     className="project-card"
+                    role="button"
+                    tabIndex="0"
+                    aria-label={`View details for ${repo.name}`}
                   >
                     <div>
                       <div className="card-top">
@@ -803,8 +810,8 @@ export default function App() {
                             toggleBookmark(repo.id);
                           }}
                           className={`btn-card-bookmark ${isBookmarked ? 'bookmarked' : ''}`}
-                          title={isBookmarked ? 'Remove bookmark' : 'Bookmark project'}
-                          aria-label="Bookmark"
+                          aria-label={isBookmarked ? `Remove ${repo.name} from bookmarks` : `Bookmark ${repo.name}`}
+                          aria-pressed={isBookmarked}
                         >
                           <BookmarkIcon filled={isBookmarked} />
                         </button>
