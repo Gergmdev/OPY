@@ -2,7 +2,8 @@ import { RepoCard } from './components/RepoCard';
 import { RepoModal } from './components/RepoModal';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FALLBACK_REPOSITORIES, PRESET_TAGS, STAR_OPTIONS, LANGUAGE_OPTIONS } from './constants';
-import { SearchIcon, StarIcon, ForkIcon, BookmarkIcon, ExternalLinkIcon, CopyIcon, CheckIcon, CalendarIcon, CloseIcon, TerminalIcon, GithubIcon, CodeIcon } from './components/Icons';
+import { SearchIcon, StarIcon, ForkIcon, BookmarkIcon, ExternalLinkIcon, CopyIcon, CheckIcon, CalendarIcon, CloseIcon, TerminalIcon, GithubIcon, CodeIcon, WorldIcon } from './components/Icons';
+import { dict } from './i18n';
 
 // Bookmarks persistence
 const BOOKMARKS_STORAGE_KEY = 'opy_bookmarks';
@@ -76,6 +77,8 @@ export default function App() {
   const [onlyBookmarks, setOnlyBookmarks] = useState(false);
   const [copiedClone, setCopiedClone] = useState(false);
   const [apiNotice, setApiNotice] = useState(null);
+  const [lang, setLang] = useState('en');
+  const t = dict[lang];
   const searchControllerRef = useRef(null);
   const searchTokenRef = useRef(0);
   const debounceTimerRef = useRef(null);
@@ -302,10 +305,10 @@ export default function App() {
           <div className="brand-block">
             <div className="logo-row">
               <span className="logo-badge">OPY</span>
-              <h1 className="app-title">Find, Fork, Build.</h1>
+              <h1 className="app-title">{t.brand}</h1>
             </div>
             <p className="app-subtitle">
-              Find open-source projects for web development on GitHub.{' '}
+              {t.subtitle}{' '}
               <span style={{ color: 'var(--text-dim)' }}>by </span>
               <a
                 href="https://github.com/Gergmdev"
@@ -320,9 +323,17 @@ export default function App() {
 
           <button
             type="button"
+            onClick={() => setLang(prev => prev === 'en' ? 'es' : 'en')}
+            className="neo-btn"
+            aria-label="Cambiar idioma"
+          >
+            <WorldIcon />
+          </button>
+          <button
+            type="button"
             onClick={() => setOnlyBookmarks(!onlyBookmarks)}
             className={`btn-bookmark-counter ${onlyBookmarks ? 'active' : ''}`}
-            title={onlyBookmarks ? 'Ver todos los repositorios' : 'Ver repositorios guardados'}
+            title={onlyBookmarks ? t.showAll : 'Ver repositorios guardados'}
             aria-label="Ver marcadores guardados"
           >
             <BookmarkIcon filled={onlyBookmarks} />
@@ -340,7 +351,7 @@ export default function App() {
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search projects..."
+              placeholder={t.searchPlaceholder}
               className="search-input"
             />
             {searchQuery && (
@@ -358,7 +369,7 @@ export default function App() {
             )}
           </div>
           <button type="submit" disabled={isLoading} className="btn-search">
-            {isLoading ? <div className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> : <span>SEARCH</span>}
+            {isLoading ? <div className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> : <span>{t.searchBtn}</span>}
           </button>
         </form>
 
@@ -368,7 +379,7 @@ export default function App() {
             <select
               value={minStars}
               onChange={e => handleStarsChange(Number(e.target.value))}
-              aria-label="Filter by stars"
+              aria-label={t.starFilter}
               className="custom-select"
             >
               {STAR_OPTIONS.map(opt => (
@@ -443,7 +454,7 @@ export default function App() {
               onClick={() => setOnlyBookmarks(false)}
               className="btn-show-all"
             >
-              Show all projects
+              {t.showAll}
             </button>
           </div>
         )}
@@ -454,19 +465,19 @@ export default function App() {
             <div className="state-box">
               <div className="spinner" />
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--violet-light)', letterSpacing: 1 }}>
-                LOADING PROJECTS...
+                {t.loading}
               </span>
             </div>
           ) : displayedRepos.length === 0 ? (
             <div className="state-box empty-box">
               <CodeIcon />
               <h2 className="empty-title">
-                {onlyBookmarks ? 'No saved repositories yet' : 'No projects found'}
+                {onlyBookmarks ? t.noSaved : t.noRepos}
               </h2>
               <p className="empty-text">
                 {onlyBookmarks
-                  ? 'Click the bookmark icon on any card to save it.'
-                  : 'Try adjusting your search terms or language filter.'}
+                  ? t.bookmarkEmpty
+                  : t.emptyDesc}
               </p>
             </div>
           ) : (
