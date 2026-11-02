@@ -408,7 +408,26 @@ export default function App() {
     setBookmarks(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
   };
 
-  // Fetch repositories from live GitHub Search API
+  // Manage Modal Focus and Escape Key
+  useEffect(() => {
+    if (!selectedRepo) return;
+
+    const previousActiveElement = document.activeElement;
+    
+    // Trap focus/escape
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedRepo(null);
+    };
+
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = '';
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previousActiveElement) previousActiveElement.focus();
+    };
+  }, [selectedRepo]);
   const fetchGitHubRepos = async (queryTerm, tagTerm, langTerm, starsTerm, signal, token) => {
     const isStale = () => token !== searchTokenRef.current;
 
@@ -855,6 +874,7 @@ export default function App() {
             className="modal-box"
             role="dialog"
             aria-modal="true"
+            aria-labelledby="modal-repo-title"
             onClick={e => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -874,7 +894,7 @@ export default function App() {
                   >
                     @{selectedRepo.owner.login}
                   </a>
-                  <h3 className="modal-repo-title">
+                  <h3 id="modal-repo-title" className="modal-repo-title">
                     {selectedRepo.name}
                   </h3>
                 </div>
