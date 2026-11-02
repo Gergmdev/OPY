@@ -573,11 +573,21 @@ export default function App() {
     return repositories;
   }, [repositories, onlyBookmarks, bookmarks]);
 
-  const copyCloneCommand = (gitUrl) => {
-    navigator.clipboard.writeText(`git clone ${gitUrl}.git`);
-    setCopiedClone(true);
-    setTimeout(() => setCopiedClone(false), 2000);
+  const copyCloneCommand = async (gitUrl) => {
+    try {
+      await navigator.clipboard.writeText(`git clone ${gitUrl}.git`);
+      setCopiedClone(true);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
   };
+
+  useEffect(() => {
+    if (copiedClone) {
+      const timer = setTimeout(() => setCopiedClone(false), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [copiedClone]);
 
   const formatNumber = (num) => {
     if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
