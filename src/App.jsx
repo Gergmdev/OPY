@@ -1,3 +1,5 @@
+import { RepoCard } from './components/RepoCard';
+import { RepoModal } from './components/RepoModal';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FALLBACK_REPOSITORIES, PRESET_TAGS, STAR_OPTIONS, LANGUAGE_OPTIONS } from './constants';
 import { SearchIcon, StarIcon, ForkIcon, BookmarkIcon, ExternalLinkIcon, CopyIcon, CheckIcon, CalendarIcon, CloseIcon, TerminalIcon, GithubIcon, CodeIcon } from './components/Icons';
@@ -464,85 +466,17 @@ export default function App() {
             </div>
           ) : (
             <div className="repos-grid">
-              {displayedRepos.map(repo => {
-                const isBookmarked = bookmarks.includes(repo.id);
-
-                return (
-                  <article
-                    key={repo.id}
-                    onClick={() => setSelectedRepo(repo)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedRepo(repo); } }}
-                    className="project-card"
-                    role="button"
-                    tabIndex="0"
-                    aria-label={`View details for ${repo.name}`}
-                  >
-                    <div>
-                      <div className="card-top">
-                        <div className="card-identity">
-                          <img
-                            src={repo.owner.avatar_url}
-                            alt={repo.owner.login}
-                            className="card-avatar"
-                            loading="lazy"
-                          />
-                          <div className="card-names">
-                            <span className="card-owner">
-                              {repo.owner.login} /
-                            </span>
-                            <h2 className="card-repo-name">
-                              {repo.name}
-                            </h2>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleBookmark(repo.id);
-                          }}
-                          className={`btn-card-bookmark ${isBookmarked ? 'bookmarked' : ''}`}
-                          aria-label={isBookmarked ? `Remove ${repo.name} from bookmarks` : `Bookmark ${repo.name}`}
-                          aria-pressed={isBookmarked}
-                        >
-                          <BookmarkIcon filled={isBookmarked} />
-                        </button>
-                      </div>
-
-                      <p className="card-description">
-                        {repo.description || 'No description provided.'}
-                      </p>
-                    </div>
-
-                    <div className="card-bottom">
-                      <div className="card-stats">
-                        {repo.language && (
-                          <span className="stat-item lang">
-                            <span className="lang-dot" />
-                            {repo.language}
-                          </span>
-                        )}
-
-                        <span className="stat-item stars">
-                          <StarIcon />
-                          {formatNumber(repo.stargazers_count)}
-                        </span>
-
-                        <span className="stat-item forks">
-                          <ForkIcon />
-                          {formatNumber(repo.forks_count)}
-                        </span>
-                      </div>
-
-                      <span className="card-date">
-                        <CalendarIcon />
-                        {formatDate(repo.updated_at)}
-                      </span>
-                    </div>
-                  </article>
-                );
-              })}
+              {displayedRepos.map(repo => (
+                <RepoCard
+                  key={repo.id}
+                  repo={repo}
+                  isBookmarked={bookmarks.includes(repo.id)}
+                  toggleBookmark={toggleBookmark}
+                  setSelectedRepo={setSelectedRepo}
+                  formatNumber={formatNumber}
+                  formatDate={formatDate}
+                />
+              ))}
             </div>
           )}
         </div>
@@ -566,138 +500,15 @@ export default function App() {
 
       {/* In-App Detail Modal Popup */}
       {selectedRepo && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setSelectedRepo(null)}
-        >
-          <div
-            className="modal-box"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-repo-title"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="modal-header">
-              <div className="modal-author-row">
-                <img
-                  src={selectedRepo.owner.avatar_url}
-                  alt={selectedRepo.owner.login}
-                  className="modal-avatar"
-                />
-                <div style={{ minWidth: 0 }}>
-                  <a
-                    href={selectedRepo.owner.html_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="card-owner"
-                  >
-                    @{selectedRepo.owner.login}
-                  </a>
-                  <h3 id="modal-repo-title" className="modal-repo-title">
-                    {selectedRepo.name}
-                  </h3>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedRepo(null)}
-                className="btn-modal-close"
-                title="Cerrar"
-                aria-label="Cerrar"
-              >
-                <CloseIcon />
-              </button>
-            </div>
-
-            {/* Description */}
-            <p className="modal-desc">
-              {selectedRepo.description || 'No detailed description available for this project.'}
-            </p>
-
-            {/* Stats Grid */}
-            <div className="modal-stats-grid">
-              <div className="modal-stat-card">
-                <span className="modal-stat-label">Stars</span>
-                <span className="modal-stat-val stars">
-                  <StarIcon />
-                  {formatNumber(selectedRepo.stargazers_count)}
-                </span>
-              </div>
-
-              <div className="modal-stat-card">
-                <span className="modal-stat-label">Forks</span>
-                <span className="modal-stat-val forks">
-                  <ForkIcon />
-                  {formatNumber(selectedRepo.forks_count)}
-                </span>
-              </div>
-
-              <div className="modal-stat-card">
-                <span className="modal-stat-label">Language</span>
-                <span className="modal-stat-val lang" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {selectedRepo.language || 'N/A'}
-                </span>
-              </div>
-            </div>
-
-            {/* Git Clone Box */}
-            <div className="clone-box">
-              <span className="clone-title">
-                <TerminalIcon />
-                Clone repository:
-              </span>
-              <div className="clone-input-row">
-                <code className="clone-command">
-                  git clone {selectedRepo.html_url}.git
-                </code>
-                <button
-                  type="button"
-                  onClick={() => copyCloneCommand(selectedRepo.html_url)}
-                  className="btn-clone-copy"
-                >
-                  {copiedClone ? <CheckIcon /> : <CopyIcon />}
-                  <span>{copiedClone ? 'COPIED' : 'COPY'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Topics */}
-            {selectedRepo.topics && selectedRepo.topics.length > 0 && (
-              <div className="topics-row">
-                {selectedRepo.topics.slice(0, 8).map(topic => (
-                  <span key={topic} className="topic-badge">
-                    #{topic}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Modal Actions */}
-            <div className="modal-actions">
-              <button
-                type="button"
-                onClick={() => toggleBookmark(selectedRepo.id)}
-                className={`btn-modal-bookmark ${bookmarks.includes(selectedRepo.id) ? 'active' : ''}`}
-              >
-                <BookmarkIcon filled={bookmarks.includes(selectedRepo.id)} />
-                <span>{bookmarks.includes(selectedRepo.id) ? 'BOOKMARKED' : 'BOOKMARK'}</span>
-              </button>
-
-              <a
-                href={selectedRepo.html_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-modal-github"
-              >
-                <GithubIcon />
-                <span>VISIT GITHUB</span>
-                <ExternalLinkIcon />
-              </a>
-            </div>
-          </div>
-        </div>
+        <RepoModal 
+          selectedRepo={selectedRepo}
+          bookmarks={bookmarks}
+          toggleBookmark={toggleBookmark}
+          setSelectedRepo={setSelectedRepo}
+          formatNumber={formatNumber}
+          copiedClone={copiedClone}
+          copyCloneCommand={copyCloneCommand}
+        />
       )}
     </div>
   );
