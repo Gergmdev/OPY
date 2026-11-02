@@ -88,9 +88,14 @@ export default function App() {
     writeStoredBookmarks(bookmarks);
   }, [bookmarks]);
 
-  const toggleBookmark = (id) => {
-    if (!Number.isInteger(id) || id <= 0) return;
-    setBookmarks(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  const toggleBookmark = (repo) => {
+    setBookmarks(prev => {
+      const exists = prev.find(b => b.id === repo.id);
+      const updated = exists 
+        ? prev.filter(x => x.id !== repo.id) 
+        : [...prev, repo];
+      return updated;
+    });
   };
 
   // Manage Modal Focus and Escape Key
@@ -253,7 +258,7 @@ export default function App() {
   // Filtered repositories based on bookmark filter
   const displayedRepos = useMemo(() => {
     if (onlyBookmarks) {
-      return repositories.filter(r => bookmarks.includes(r.id));
+      return bookmarks;
     }
     return repositories;
   }, [repositories, onlyBookmarks, bookmarks]);
@@ -470,7 +475,7 @@ export default function App() {
                 <RepoCard
                   key={repo.id}
                   repo={repo}
-                  isBookmarked={bookmarks.includes(repo.id)}
+                  isBookmarked={bookmarks.some(b => b.id === repo.id)}
                   toggleBookmark={toggleBookmark}
                   setSelectedRepo={setSelectedRepo}
                   formatNumber={formatNumber}

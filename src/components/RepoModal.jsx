@@ -66,11 +66,11 @@ export function RepoModal({ selectedRepo, bookmarks, toggleBookmark, setSelected
         <div className="modal-actions">
           <button
             type="button"
-            onClick={() => toggleBookmark(selectedRepo.id)}
-            className={`btn-modal-bookmark ${bookmarks.includes(selectedRepo.id) ? 'active' : ''}`}
+            onClick={() => toggleBookmark(selectedRepo)}
+            className={`btn-modal-bookmark ${bookmarks.some(b => b.id === selectedRepo.id) ? 'active' : ''}`}
           >
-            <BookmarkIcon filled={bookmarks.includes(selectedRepo.id)} />
-            <span>{bookmarks.includes(selectedRepo.id) ? 'BOOKMARKED' : 'BOOKMARK'}</span>
+            <BookmarkIcon filled={bookmarks.some(b => b.id === selectedRepo.id)} />
+            <span>{bookmarks.some(b => b.id === selectedRepo.id) ? 'BOOKMARKED' : 'BOOKMARK'}</span>
           </button>
           <a href={selectedRepo.html_url} target="_blank" rel="noopener noreferrer" className="btn-modal-github">
             <GithubIcon />
