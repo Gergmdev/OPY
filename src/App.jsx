@@ -321,24 +321,27 @@ export default function App() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setLang(prev => prev === 'en' ? 'es' : 'en')}
-            className="neo-btn"
-            aria-label="Cambiar idioma"
-          >
-            <WorldIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setOnlyBookmarks(!onlyBookmarks)}
-            className={`btn-bookmark-counter ${onlyBookmarks ? 'active' : ''}`}
-            title={onlyBookmarks ? t.showAll : 'Ver repositorios guardados'}
-            aria-label="Ver marcadores guardados"
-          >
-            <BookmarkIcon filled={onlyBookmarks} />
-            <span>{bookmarks.length}</span>
-          </button>
+          <div className="bookmark-actions">
+            <button
+              type="button"
+              onClick={() => setLang(prev => prev === 'en' ? 'es' : 'en')}
+              className={`btn-bookmark-counter ${lang === 'es' ? 'active' : ''}`}
+              aria-label="Cambiar idioma"
+              title="Cambiar idioma"
+            >
+              <WorldIcon />
+            </button>
+            <button
+              type="button"
+              onClick={() => setOnlyBookmarks(!onlyBookmarks)}
+              className={`btn-bookmark-counter ${onlyBookmarks ? 'active' : ''}`}
+              title={onlyBookmarks ? t.showAll : 'Ver repositorios guardados'}
+              aria-label="Ver marcadores guardados"
+            >
+              <BookmarkIcon filled={onlyBookmarks} />
+              <span>{bookmarks.length}</span>
+            </button>
+          </div>
         </header>
 
         {/* Search Input Bar */}
