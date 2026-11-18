@@ -153,6 +153,7 @@ export default function App() {
 
   // LocalStorage bookmarks
   const [bookmarks, setBookmarks] = useState(readStoredBookmarks);
+  const [isUsingFallback, setIsUsingFallback] = useState(true);
 
   // Persist outside the state updater so the updater stays pure.
   useEffect(() => {
@@ -232,10 +233,13 @@ export default function App() {
       if (isStale()) return;
 
       if (!res.ok) {
-        if (res.status === 403 || res.status === 429) {
-          setApiNotice('GitHub API Rate Limit alcanzado. Mostrando dataset local.');
+        const source = isUsingFallback ? 'Showing local featured repositories' : 'Displaying latest results';
+        if (res.status === 429) {
+          setApiNotice(`Rate limit reached. ${source}.`);
+        } else if (res.status === 403) {
+          setApiNotice(`API access forbidden. ${source}.`);
         } else {
-          setApiNotice(`GitHub API (${res.status}). Mostrando proyectos offline.`);
+          setApiNotice(`GitHub API error (${res.status}). ${source}.`);
         }
         return;
       }
@@ -246,14 +250,20 @@ export default function App() {
 
       if (data.items && Array.isArray(data.items) && data.items.length > 0) {
         setRepositories(data.items);
+        setIsUsingFallback(false);
+        setApiNotice(null);
       } else {
+        // Even if empty result, we treat as successful search but no items
+        setIsUsingFallback(false);
         setRepositories([]);
+        setApiNotice(null);
       }
     } catch (err) {
       if (err.name === 'AbortError') return;
       if (isStale()) return;
       console.warn('Network issue fetching GitHub repos:', err);
-      setApiNotice('Sin conexión a GitHub API. Mostrando datos locales.');
+      const source = isUsingFallback ? 'Showing local featured repositories' : 'Displaying latest results';
+      setApiNotice(`Connection issue. ${source}.`);
     } finally {
       if (!isStale()) {
         setIsLoading(false);

@@ -1,6 +1,6 @@
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import App, { readStoredBookmarks } from './App';
 
 // Creates a complete repository snapshot matching GitHub's data structure.
@@ -23,10 +23,27 @@ const createValidRepo = (overrides = {}) => ({
   ...overrides
 });
 
+const createGitHubResponse = (items, status = 200) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: vi.fn().mockResolvedValue({ items })
+});
+
+const submitSearch = (query) => {
+  const input = screen.getByPlaceholderText('Search projects...');
+  fireEvent.change(input, { target: { value: query } });
+  fireEvent.submit(input.closest('form'));
+};
+
 describe('OPY Comprehensive Tests', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('toggles bookmarks and persists to localStorage', async () => {
@@ -97,7 +114,6 @@ describe('OPY Comprehensive Tests', () => {
   it('persists bookmarks after unmounting and remounting', async () => {
     const repo = createValidRepo({ id: 123 });
 
-    // Seed a valid legacy snapshot.
     localStorage.setItem('opy_bookmarks', JSON.stringify([repo]));
 
     const { unmount } = render(<App />);
@@ -137,5 +153,123 @@ describe('OPY Comprehensive Tests', () => {
     fireEvent.keyDown(card, { key: 'Enter', code: 'Enter' });
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('H-02: preserves local fallback repositories after an initial HTTP failure', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(createGitHubResponse([], 429))
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(/Rate limit reached.*Showing local featured repositories/i)
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('button', { name: /View details for react/i })
+    ).toBeInTheDocument();
+  });
+
+  it('H-02: preserves successful GitHub results after a subsequent HTTP failure', async () => {
+    const successfulRepo = createValidRepo({
+      id: 900001,
+      name: 'h02-success-repo'
+    });
+
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(createGitHubResponse([successfulRepo]))
+      .mockResolvedValueOnce(createGitHubResponse([], 500));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole('button', {
+        name: /View details for h02-success-repo/i
+      })
+    ).toBeInTheDocument();
+
+    submitSearch('h02-failed-search');
+
+    expect(
+      await screen.findByText(/GitHub API error \(500\).*Displaying latest results/i)
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('button', {
+        name: /View details for h02-success-repo/i
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('H-02: preserves successful GitHub results after a network failure', async () => {
+    const successfulRepo = createValidRepo({
+      id: 900002,
+      name: 'h02-network-repo'
+    });
+
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(createGitHubResponse([successfulRepo]))
+      .mockRejectedValueOnce(new Error('Network unavailable'));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole('button', {
+        name: /View details for h02-network-repo/i
+      })
+    ).toBeInTheDocument();
+
+    submitSearch('h02-network-search');
+
+    expect(
+      await screen.findByText(/Connection issue.*Displaying latest results/i)
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('button', {
+        name: /View details for h02-network-repo/i
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('H-02: replaces fallback results and clears the notice after recovery', async () => {
+    const recoveredRepo = createValidRepo({
+      id: 900003,
+      name: 'h02-recovered-repo'
+    });
+
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(createGitHubResponse([], 429))
+      .mockResolvedValueOnce(createGitHubResponse([recoveredRepo]));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(/Rate limit reached.*Showing local featured repositories/i)
+    ).toBeInTheDocument();
+
+    submitSearch('h02-recovery-search');
+
+    expect(
+      await screen.findByRole('button', {
+        name: /View details for h02-recovered-repo/i
+      })
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Rate limit reached/i)).not.toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole('button', { name: /View details for react/i })
+    ).not.toBeInTheDocument();
   });
 });
