@@ -109,7 +109,6 @@ export function parseStoredBookmarks(raw) {
   return validBookmarks;
 }
 
-
 export function readStoredBookmarks() {
   try {
     return parseStoredBookmarks(localStorage.getItem(BOOKMARKS_STORAGE_KEY));
@@ -117,7 +116,6 @@ export function readStoredBookmarks() {
     return [];
   }
 }
-
 
 export function writeStoredBookmarks(bookmarks) {
   try {
@@ -133,7 +131,6 @@ export function writeStoredBookmarks(bookmarks) {
   }
 }
 
-
 export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
@@ -147,9 +144,11 @@ export default function App() {
   const [apiNotice, setApiNotice] = useState(null);
   const [lang, setLang] = useState('en');
   const t = dict[lang];
+
   const searchControllerRef = useRef(null);
   const searchTokenRef = useRef(0);
   const debounceTimerRef = useRef(null);
+  const modalRef = useRef(null);
 
   // LocalStorage bookmarks
   const [bookmarks, setBookmarks] = useState(readStoredBookmarks);
@@ -169,26 +168,78 @@ export default function App() {
     });
   };
 
-  // Manage Modal Focus and Escape Key
+  // Manage Modal Focus, Focus Trap and Escape Key
   useEffect(() => {
     if (!selectedRepo) return;
 
     const previousActiveElement = document.activeElement;
+    const previousBodyOverflow = document.body.style.overflow;
+    const modal = modalRef.current;
 
-    // Trap focus/escape
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setSelectedRepo(null);
+    const getFocusableElements = () => {
+      if (!modal) return [];
+
+      return Array.from(
+        modal.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
     };
 
     document.body.style.overflow = 'hidden';
+
+    const focusableElements = getFocusableElements();
+
+    if (focusableElements.length > 0) {
+      focusableElements[0].focus();
+    } else {
+      modal?.focus();
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSelectedRepo(null);
+        return;
+      }
+
+      if (e.key !== 'Tab') return;
+
+      const elements = getFocusableElements();
+
+      if (elements.length === 0) {
+        e.preventDefault();
+        modal?.focus();
+        return;
+      }
+
+      const firstElement = elements[0];
+      const lastElement = elements[elements.length - 1];
+
+      if (e.shiftKey && document.activeElement === firstElement) {
+        e.preventDefault();
+        lastElement.focus();
+      } else if (!e.shiftKey && document.activeElement === lastElement) {
+        e.preventDefault();
+        firstElement.focus();
+      } else if (!modal.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? lastElement : firstElement).focus();
+      }
+    };
+
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = previousBodyOverflow;
       document.removeEventListener('keydown', handleKeyDown);
-      if (previousActiveElement) previousActiveElement.focus();
+
+      if (previousActiveElement?.isConnected) {
+        previousActiveElement.focus();
+      }
     };
   }, [selectedRepo]);
+
   const fetchGitHubRepos = async (queryTerm, tagTerm, langTerm, starsTerm, signal, token) => {
     const isStale = () => token !== searchTokenRef.current;
 
@@ -234,6 +285,7 @@ export default function App() {
 
       if (!res.ok) {
         const source = isUsingFallback ? 'Showing local featured repositories' : 'Displaying latest results';
+
         if (res.status === 429) {
           setApiNotice(`Rate limit reached. ${source}.`);
         } else if (res.status === 403) {
@@ -241,6 +293,7 @@ export default function App() {
         } else {
           setApiNotice(`GitHub API error (${res.status}). ${source}.`);
         }
+
         return;
       }
 
@@ -253,7 +306,7 @@ export default function App() {
         setIsUsingFallback(false);
         setApiNotice(null);
       } else {
-        // Even if empty result, we treat as successful search but no items
+        // Even if empty result, we treat as successful search but no items.
         setIsUsingFallback(false);
         setRepositories([]);
         setApiNotice(null);
@@ -261,7 +314,9 @@ export default function App() {
     } catch (err) {
       if (err.name === 'AbortError') return;
       if (isStale()) return;
+
       console.warn('Network issue fetching GitHub repos:', err);
+
       const source = isUsingFallback ? 'Showing local featured repositories' : 'Displaying latest results';
       setApiNotice(`Connection issue. ${source}.`);
     } finally {
@@ -308,6 +363,7 @@ export default function App() {
         clearTimeout(debounceTimerRef.current);
         debounceTimerRef.current = null;
       }
+
       if (searchControllerRef.current) {
         searchControllerRef.current.abort();
       }
@@ -340,6 +396,7 @@ export default function App() {
     if (onlyBookmarks) {
       return bookmarks;
     }
+
     return repositories;
   }, [repositories, onlyBookmarks, bookmarks]);
 
@@ -492,6 +549,7 @@ export default function App() {
         <div className="chips-row">
           {PRESET_TAGS.map(tag => {
             const isActive = selectedTag === tag.id;
+
             return (
               <button
                 key={tag.id}
@@ -597,6 +655,7 @@ export default function App() {
       {/* In-App Detail Modal Popup */}
       {selectedRepo && (
         <RepoModal
+          modalRef={modalRef}
           selectedRepo={selectedRepo}
           bookmarks={bookmarks}
           toggleBookmark={toggleBookmark}

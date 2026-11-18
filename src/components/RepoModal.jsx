@@ -1,13 +1,24 @@
 import { CloseIcon, TerminalIcon, StarIcon, ForkIcon, BookmarkIcon, GithubIcon, ExternalLinkIcon, CopyIcon, CheckIcon } from './Icons';
 
-export function RepoModal({ selectedRepo, bookmarks, toggleBookmark, setSelectedRepo, formatNumber, copiedClone, copyCloneCommand }) {
+export function RepoModal({
+  modalRef,
+  selectedRepo,
+  bookmarks,
+  toggleBookmark,
+  setSelectedRepo,
+  formatNumber,
+  copiedClone,
+  copyCloneCommand
+}) {
   return (
     <div className="modal-backdrop" onClick={() => setSelectedRepo(null)}>
       <div
+        ref={modalRef}
         className="modal-box"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-repo-title"
+        tabIndex={-1}
         onClick={e => e.stopPropagation()}
       >
         <div className="modal-header">

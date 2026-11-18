@@ -1,4 +1,3 @@
-
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import App, { readStoredBookmarks } from './App';
@@ -35,6 +34,28 @@ const submitSearch = (query) => {
   fireEvent.submit(input.closest('form'));
 };
 
+// JSDOM does not calculate element layout, so simulate visible elements.
+const mockElementVisibility = () => {
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
+    { width: 1, height: 1 }
+  ]);
+};
+
+const openReactModal = async () => {
+  render(<App />);
+
+  const card = await screen.findByRole('button', {
+    name: /View details for react/i
+  });
+
+  card.focus();
+  fireEvent.click(card);
+
+  const modal = await screen.findByRole('dialog');
+
+  return { card, modal };
+};
+
 describe('OPY Comprehensive Tests', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -44,6 +65,7 @@ describe('OPY Comprehensive Tests', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('toggles bookmarks and persists to localStorage', async () => {
@@ -271,5 +293,84 @@ describe('OPY Comprehensive Tests', () => {
     expect(
       screen.queryByRole('button', { name: /View details for react/i })
     ).not.toBeInTheDocument();
+  });
+
+  // H-03: Modal focus management
+
+  it('H-03: moves focus into the modal when it opens', async () => {
+    mockElementVisibility();
+
+    const { modal } = await openReactModal();
+
+    const firstFocusable = modal.querySelector('a[href]');
+
+    expect(firstFocusable).not.toBeNull();
+    expect(document.activeElement).toBe(firstFocusable);
+  });
+
+  it('H-03: Tab moves focus from the last element to the first', async () => {
+    mockElementVisibility();
+
+    const { modal } = await openReactModal();
+
+    const focusable = modal.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    last.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('H-03: Shift+Tab moves focus from the first element to the last', async () => {
+    mockElementVisibility();
+
+    const { modal } = await openReactModal();
+
+    const focusable = modal.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    first.focus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('H-03: keeps focus inside the modal if focus moves outside', async () => {
+    mockElementVisibility();
+
+    const { modal } = await openReactModal();
+
+    const first = modal.querySelector('a[href]');
+    const outsideButton = screen.getByRole('button', {
+      name: /Ver marcadores guardados/i
+    });
+
+    outsideButton.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+
+    expect(modal.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('H-03: Escape closes the modal and restores focus to the opening card', async () => {
+    mockElementVisibility();
+
+    const { card } = await openReactModal();
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(card);
   });
 });
