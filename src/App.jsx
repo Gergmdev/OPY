@@ -10,44 +10,107 @@ const BOOKMARKS_STORAGE_KEY = 'opy_bookmarks';
 const BOOKMARKS_STORAGE_VERSION = 1;
 
 // Accepts the legacy format (array of ids) and the versioned format ({ version, ids }).
-function parseStoredBookmarks(raw) {
+export function parseStoredBookmarks(raw) {
   if (!raw) return [];
 
   let parsed;
+
   try {
     parsed = JSON.parse(raw);
   } catch {
     return [];
   }
 
-  const ids = Array.isArray(parsed)
-    ? parsed
-    : parsed && Array.isArray(parsed.ids)
-      ? parsed.ids
-      : null;
+  // Support legacy arrays and the current versioned format.
+  let rawItems = [];
 
-  if (!ids) return [];
-
-  const seen = new Set();
-  const valid = [];
-
-  for (const entry of ids) {
-    const id =
-      typeof entry === 'number'
-        ? entry
-        : typeof entry === 'string'
-          ? Number(entry)
-          : NaN;
-
-    if (!Number.isInteger(id) || id <= 0 || seen.has(id)) continue;
-    seen.add(id);
-    valid.push(id);
+  if (Array.isArray(parsed)) {
+    rawItems = parsed;
+  } else if (
+    parsed &&
+    parsed.version === BOOKMARKS_STORAGE_VERSION &&
+    Array.isArray(parsed.ids)
+  ) {
+    rawItems = parsed.ids;
+  } else {
+    return [];
   }
 
-  return valid;
+  const validBookmarks = [];
+  const unrecoverableIds = [];
+  const seen = new Set();
+
+  for (const entry of rawItems) {
+    let snapshot = null;
+    let id = null;
+
+    // Full repository snapshot.
+    if (entry && typeof entry === 'object') {
+      const validSnapshot =
+        Number.isSafeInteger(entry.id) &&
+        entry.id > 0 &&
+        typeof entry.name === 'string' &&
+        entry.name.trim().length > 0 &&
+        typeof entry.html_url === 'string' &&
+        entry.html_url.length > 0 &&
+        entry.owner &&
+        typeof entry.owner.login === 'string' &&
+        entry.owner.login.length > 0 &&
+        typeof entry.owner.avatar_url === 'string' &&
+        entry.owner.avatar_url.length > 0 &&
+        typeof entry.owner.html_url === 'string' &&
+        entry.owner.html_url.length > 0 &&
+        Number.isFinite(entry.stargazers_count) &&
+        Number.isFinite(entry.forks_count) &&
+        typeof entry.updated_at === 'string' &&
+        (entry.topics === undefined || Array.isArray(entry.topics));
+
+      if (validSnapshot) {
+        snapshot = entry;
+        id = entry.id;
+      }
+    } else {
+      // Legacy numeric IDs.
+      const numericId =
+        typeof entry === 'number'
+          ? entry
+          : typeof entry === 'string' && entry.trim() !== ''
+            ? Number(entry)
+            : NaN;
+
+      if (Number.isSafeInteger(numericId) && numericId > 0) {
+        const fallback = FALLBACK_REPOSITORIES.find(
+          repo => repo.id === numericId
+        );
+
+        if (fallback) {
+          snapshot = fallback;
+          id = numericId;
+        } else {
+          unrecoverableIds.push(numericId);
+        }
+      }
+    }
+
+    // Avoid duplicate bookmarks.
+    if (snapshot && !seen.has(id)) {
+      seen.add(id);
+      validBookmarks.push(snapshot);
+    }
+  }
+
+  if (unrecoverableIds.length > 0) {
+    console.warn(
+      'The following bookmark IDs could not be recovered:',
+      unrecoverableIds
+    );
+  }
+
+  return validBookmarks;
 }
 
-function readStoredBookmarks() {
+
+export function readStoredBookmarks() {
   try {
     return parseStoredBookmarks(localStorage.getItem(BOOKMARKS_STORAGE_KEY));
   } catch {
@@ -55,16 +118,21 @@ function readStoredBookmarks() {
   }
 }
 
-function writeStoredBookmarks(ids) {
+
+export function writeStoredBookmarks(bookmarks) {
   try {
     localStorage.setItem(
       BOOKMARKS_STORAGE_KEY,
-      JSON.stringify({ version: BOOKMARKS_STORAGE_VERSION, ids })
+      JSON.stringify({
+        version: BOOKMARKS_STORAGE_VERSION,
+        ids: bookmarks
+      })
     );
   } catch (err) {
     console.warn('Could not persist bookmarks:', err);
   }
 }
+
 
 export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,11 +161,10 @@ export default function App() {
 
   const toggleBookmark = (repo) => {
     setBookmarks(prev => {
-      const exists = prev.find(b => b.id === repo.id);
-      const updated = exists 
-        ? prev.filter(x => x.id !== repo.id) 
+      const exists = prev.some(b => b.id === repo.id);
+      return exists
+        ? prev.filter(x => x.id !== repo.id)
         : [...prev, repo];
-      return updated;
     });
   };
 
@@ -106,7 +173,7 @@ export default function App() {
     if (!selectedRepo) return;
 
     const previousActiveElement = document.activeElement;
-    
+
     // Trap focus/escape
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') setSelectedRepo(null);
@@ -519,7 +586,7 @@ export default function App() {
 
       {/* In-App Detail Modal Popup */}
       {selectedRepo && (
-        <RepoModal 
+        <RepoModal
           selectedRepo={selectedRepo}
           bookmarks={bookmarks}
           toggleBookmark={toggleBookmark}

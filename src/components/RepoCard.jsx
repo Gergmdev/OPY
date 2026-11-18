@@ -27,7 +27,7 @@ export function RepoCard({ repo, isBookmarked, toggleBookmark, setSelectedRepo, 
           </div>
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); toggleBookmark(repo.id); }}
+            onClick={(e) => { e.stopPropagation(); toggleBookmark(repo); }}
             className={`btn-card-bookmark ${isBookmarked ? 'bookmarked' : ''}`}
             aria-label={isBookmarked ? `Remove ${repo.name} from bookmarks` : `Bookmark ${repo.name}`}
             aria-pressed={isBookmarked}
