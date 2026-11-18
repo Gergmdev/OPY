@@ -5,7 +5,14 @@ export function RepoCard({ repo, isBookmarked, toggleBookmark, setSelectedRepo, 
     <article
       key={repo.id}
       onClick={() => setSelectedRepo(repo)}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedRepo(repo); } }}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setSelectedRepo(repo);
+        }
+      }}
       className="project-card"
       role="button"
       tabIndex="0"

@@ -398,4 +398,18 @@ describe('OPY Comprehensive Tests', () => {
 
     expect(screen.getByText('Recent')).toBeInTheDocument();
   });
+
+  it('H-05: bookmark keyboard interaction does not open the modal', async () => {
+    render(<App />);
+
+    const bookmarkButton = await screen.findByRole('button', {
+      name: /Bookmark react/i
+    });
+
+    fireEvent.keyDown(bookmarkButton, { key: 'Enter' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.keyDown(bookmarkButton, { key: ' ' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });
