@@ -1,15 +1,19 @@
-# OPY
+# OPY — Find. Fork. Build.
 
-OPY is a streamlined search tool built for developers to explore open-source projects on GitHub. Featuring a Dark Neo-Brutalism aesthetic and a high-performance architecture, OPY makes it easy to find tools, languages, and technical trends.
+OPY is a lightweight GitHub discovery tool built for developers to explore open-source projects. Featuring a dark Neo-Brutalist aesthetic, it helps developers discover repositories, explore technical categories, and save interesting projects for later.
 
 ## Features
-- Live Search: Seamless integration with the GitHub API to discover trending repositories.
-- Smart Filtering: Refine results by stars, programming language, and context (Frontend, Backend, AI, UI/UX, etc.).
-- Personal Collection: Save your favorite projects to a persistent collection for quick access.
-- Offline Fallback: Access a curated dataset of high-impact repositories even if the GitHub API is unavailable.
-- Accessibility-First: Built with keyboard navigation and semantic web standards.
+
+- **Live Search:** Search GitHub repositories through the GitHub REST API.
+- **Smart Filtering:** Refine results by stars, programming language, and technical categories (Frontend, Backend, AI, UI/UX, and more).
+- **Personal Collection:** Save favorite repositories using persistent local storage.
+- **Offline Fallback:** Access a curated dataset of repositories when the GitHub API is unavailable.
+- **Keyboard Accessibility:** Support for keyboard interaction, semantic elements, and accessible modal navigation.
 
 ## Tech Stack
-- Frontend: React 19 + Vite 8.
-- Styling: Vanilla CSS (no external UI libraries or frameworks).
-- Testing: Vitest + React Testing Library.
+
+- **Frontend:** React 19 + Vite 8.
+- **Styling:** Vanilla CSS, without external UI libraries or frameworks.
+- **API:** GitHub REST API.
+- **Storage:** Browser localStorage.
+- **Testing:** Vitest + React Testing Library.
