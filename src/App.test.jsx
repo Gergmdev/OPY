@@ -373,4 +373,29 @@ describe('OPY Comprehensive Tests', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(document.activeElement).toBe(card);
   });
+
+  it('H-04: displays Recent when a repository has an invalid update date', async () => {
+    const invalidDateRepo = createValidRepo({
+      id: 900004,
+      name: 'h04-invalid-date',
+      updated_at: 'not-a-valid-date'
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        createGitHubResponse([invalidDateRepo])
+      )
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole('button', {
+        name: /View details for h04-invalid-date/i
+      })
+    ).toBeInTheDocument();
+
+    expect(screen.getByText('Recent')).toBeInTheDocument();
+  });
 });
