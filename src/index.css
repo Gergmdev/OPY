@@ -4,8 +4,6 @@
    Style: Dark Neo-Brutalism + Cyberpunk Editorial
    ========================================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
-
 :root {
   /* Surfaces & Backgrounds */
   --bg: #090B20;
@@ -419,6 +417,14 @@ body {
   color: #fff;
 }
 
+/* Discovery / Fallback Context */
+.results-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.3px;
+}
+
 /* Repositories Section & Grid */
 .repos-container {
   flex: 1;
@@ -511,7 +517,21 @@ body {
   letter-spacing: -0.2px;
 }
 
-.project-card:hover .card-repo-name {
+.card-name-button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.project-card:hover .card-repo-name,
+.card-name-button:hover {
   color: var(--primary);
 }
 
@@ -922,4 +942,35 @@ body {
 .btn-modal-github:hover {
   background: #ffd826;
   transform: translate(-1px, -1px);
+}
+
+/* Keyboard focus uses the same visual language as hover */
+.card-name-button:focus-visible,
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card,
+  .btn-search,
+  .chip-btn,
+  .btn-bookmark-counter,
+  .btn-modal-github {
+    transition: none;
+  }
+
+  .project-card:hover,
+  .btn-search:hover,
+  .chip-btn:hover,
+  .btn-modal-github:hover {
+    transform: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
 }

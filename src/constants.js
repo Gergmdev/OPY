@@ -1,72 +1,80 @@
+// Real GitHub API snapshot captured on this date. No synthetic metrics are generated here.
+export const FALLBACK_SNAPSHOT_DATE = '2026-11-29';
+
 export const FALLBACK_REPOSITORIES = [
   {
     id: 10270250,
     name: 'react',
-    full_name: 'facebook/react',
     owner: {
-      login: 'facebook',
-      avatar_url: 'https://avatars.githubusercontent.com/u/69631?v=4',
-      html_url: 'https://github.com/facebook'
+      login: 'react',
+      avatar_url: 'https://avatars.githubusercontent.com/u/102812?v=4',
+      html_url: 'https://github.com/react'
     },
-    html_url: 'https://github.com/facebook/react',
-    description: 'A declarative, efficient, and flexible JavaScript library for building user interfaces.',
-    stargazers_count: 230000,
-    forks_count: 45000,
+    html_url: 'https://github.com/react/react',
+    description: 'The library for web and native user interfaces.',
+    stargazers_count: 252933,
+    forks_count: 51901,
     language: 'JavaScript',
-    updated_at: '2026-11-01',
-    topics: ['react', 'javascript', 'ui'],
-    open_issues_count: 100,
-    license: { spdx_id: 'MIT', name: 'MIT License' },
+    updated_at: '2026-11-29T15:54:10Z',
+    pushed_at: '2026-11-26T17:11:03Z',
+    topics: ['declarative', 'frontend', 'javascript', 'library', 'react', 'ui']
   },
   {
-    id: 618585145,
+    id: 41881900,
     name: 'vscode',
-    full_name: 'microsoft/vscode',
     owner: {
       login: 'microsoft',
       avatar_url: 'https://avatars.githubusercontent.com/u/6154722?v=4',
       html_url: 'https://github.com/microsoft'
     },
     html_url: 'https://github.com/microsoft/vscode',
-    description: 'Visual Studio Code.',
-    stargazers_count: 160000,
-    forks_count: 25000,
+    description: 'Visual Studio Code',
+    stargazers_count: 195840,
+    forks_count: 45635,
     language: 'TypeScript',
-    updated_at: '2026-11-01',
-    topics: ['vscode', 'typescript', 'editor'],
-    open_issues_count: 500,
-    license: { spdx_id: 'MIT', name: 'MIT License' },
+    updated_at: '2026-11-29T16:00:56Z',
+    pushed_at: '2026-11-29T18:26:46Z',
+    topics: ['editor', 'electron', 'microsoft', 'typescript', 'visual-studio-code']
   }
 ];
 
+// Bookmarks saved before the snapshot refresh used this id for VS Code.
+export const LEGACY_FALLBACK_IDS = {
+  618585145: 41881900
+};
+
+// Explicit queries keep each category honest: the label is a topic, not a guess.
+// Display labels live in i18n.js; this file only defines the GitHub query.
 export const PRESET_TAGS = [
-  { id: 'frontend', label: 'Frontend' },
-  { id: 'backend', label: 'Backend' },
-  { id: 'database', label: 'Database' },
-  { id: 'ux', label: 'UI/UX' },
-  { id: 'api', label: 'APIs' },
-  { id: 'ai', label: 'AI' },
-  { id: 'devtools', label: 'DevTools' },
-  { id: 'learn', label: 'Learn' },
+  { id: 'frontend', query: 'topic:frontend' },
+  { id: 'backend', query: 'topic:backend' },
+  { id: 'database', query: 'topic:database' },
+  { id: 'ux', query: 'topic:user-experience' },
+  { id: 'api', query: 'topic:api' },
+  { id: 'ai', query: 'topic:ai' },
+  { id: 'devtools', query: 'topic:developer-tools' },
+  { id: 'learn', query: 'topic:education stars:>=100 archived:false' }
 ];
 
 export const STAR_OPTIONS = [
-  { value: 0, label: 'All Stars' },
-  { value: 1000, label: '1k+ Stars' },
-  { value: 5000, label: '5k+ Stars' },
-  { value: 10000, label: '10k+ Stars' },
-  { value: 50000, label: '50k+ Stars' },
+  { value: 0 },
+  { value: 10 },
+  { value: 100 },
+  { value: 1000 },
+  { value: 5000 },
+  { value: 10000 },
+  { value: 50000 }
 ];
 
 export const LANGUAGE_OPTIONS = [
-  { value: 'all', label: 'All Languages' },
-  { value: 'javascript', label: 'JavaScript' },
-  { value: 'html', label: 'HTML' },
-  { value: 'css', label: 'CSS' },
-  { value: 'python', label: 'Python' },
-  { value: 'typescript', label: 'TypeScript' },
-  { value: 'java', label: 'Java' },
-  { value: 'c#', label: 'C#' },
-  { value: 'php', label: 'PHP' },
-  { value: 'go', label: 'Go' },
+  { value: 'all' },
+  { value: 'javascript' },
+  { value: 'html' },
+  { value: 'css' },
+  { value: 'python' },
+  { value: 'typescript' },
+  { value: 'java' },
+  { value: 'c#' },
+  { value: 'php' },
+  { value: 'go' }
 ];

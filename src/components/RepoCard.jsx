@@ -1,23 +1,12 @@
 import { StarIcon, ForkIcon, CalendarIcon, BookmarkIcon } from './Icons';
 
-export function RepoCard({ repo, isBookmarked, toggleBookmark, setSelectedRepo, formatNumber, formatDate }) {
-  return (
-    <article
-      key={repo.id}
-      onClick={() => setSelectedRepo(repo)}
-      onKeyDown={(e) => {
-        if (e.target !== e.currentTarget) return;
+export function RepoCard({ repo, isBookmarked, toggleBookmark, setSelectedRepo, formatNumber, formatDate, t }) {
+  const openDetails = () => setSelectedRepo(repo);
 
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          setSelectedRepo(repo);
-        }
-      }}
-      className="project-card"
-      role="button"
-      tabIndex="0"
-      aria-label={`View details for ${repo.name}`}
-    >
+  return (
+    // The whole card stays mouse-clickable; the repo name is the real keyboard control,
+    // so this element does not claim a button role around another button.
+    <article onClick={openDetails} className="project-card">
       <div>
         <div className="card-top">
           <div className="card-identity">
@@ -29,20 +18,35 @@ export function RepoCard({ repo, isBookmarked, toggleBookmark, setSelectedRepo, 
             />
             <div className="card-names">
               <span className="card-owner">{repo.owner.login} /</span>
-              <h2 className="card-repo-name">{repo.name}</h2>
+              <h2 className="card-repo-name">
+                <button
+                  type="button"
+                  className="card-name-button"
+                  onClick={(e) => { e.stopPropagation(); openDetails(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openDetails();
+                    }
+                  }}
+                  aria-label={`${t.viewDetails} ${repo.name}`}
+                >
+                  {repo.name}
+                </button>
+              </h2>
             </div>
           </div>
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); toggleBookmark(repo); }}
             className={`btn-card-bookmark ${isBookmarked ? 'bookmarked' : ''}`}
-            aria-label={isBookmarked ? `Remove ${repo.name} from bookmarks` : `Bookmark ${repo.name}`}
+            aria-label={isBookmarked ? t.removeBookmark(repo.name) : t.bookmarkRepo(repo.name)}
             aria-pressed={isBookmarked}
           >
             <BookmarkIcon filled={isBookmarked} />
           </button>
         </div>
-        <p className="card-description">{repo.description || 'No description provided.'}</p>
+        <p className="card-description">{repo.description || t.noDescription}</p>
       </div>
       <div className="card-bottom">
         <div className="card-stats">
@@ -61,9 +65,13 @@ export function RepoCard({ repo, isBookmarked, toggleBookmark, setSelectedRepo, 
             {formatNumber(repo.forks_count)}
           </span>
         </div>
-        <span className="card-date">
+        <span
+          className="card-date"
+          title={t.lastPush}
+          aria-label={`${t.lastPush}: ${formatDate(repo.pushed_at)}`}
+        >
           <CalendarIcon />
-          {formatDate(repo.updated_at)}
+          {formatDate(repo.pushed_at)}
         </span>
       </div>
     </article>

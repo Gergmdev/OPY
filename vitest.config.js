@@ -4,7 +4,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   test: {
-    globals: true,
+    // Fork workers timed out in local runs; threads are stable for this suite.
+    pool: 'threads',
     environment: 'jsdom',
     setupFiles: './src/setupTests.js',
   },

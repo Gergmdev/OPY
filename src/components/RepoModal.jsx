@@ -8,8 +8,11 @@ export function RepoModal({
   setSelectedRepo,
   formatNumber,
   copiedClone,
-  copyCloneCommand
+  copyCloneCommand,
+  t
 }) {
+  const isBookmarked = bookmarks.some(b => b.id === selectedRepo.id);
+
   return (
     <div className="modal-backdrop" onClick={() => setSelectedRepo(null)}>
       <div
@@ -31,37 +34,37 @@ export function RepoModal({
               <h3 id="modal-repo-title" className="modal-repo-title">{selectedRepo.name}</h3>
             </div>
           </div>
-          <button type="button" onClick={() => setSelectedRepo(null)} className="btn-modal-close" title="Cerrar" aria-label="Cerrar">
+          <button type="button" onClick={() => setSelectedRepo(null)} className="btn-modal-close" title={t.close} aria-label={t.close}>
             <CloseIcon />
           </button>
         </div>
 
-        <p className="modal-desc">{selectedRepo.description || 'No detailed description available for this project.'}</p>
+        <p className="modal-desc">{selectedRepo.description || t.noDescriptionModal}</p>
 
         <div className="modal-stats-grid">
           <div className="modal-stat-card">
-            <span className="modal-stat-label">Stars</span>
+            <span className="modal-stat-label">{t.stars}</span>
             <span className="modal-stat-val stars"><StarIcon /> {formatNumber(selectedRepo.stargazers_count)}</span>
           </div>
           <div className="modal-stat-card">
-            <span className="modal-stat-label">Forks</span>
+            <span className="modal-stat-label">{t.forks}</span>
             <span className="modal-stat-val forks"><ForkIcon /> {formatNumber(selectedRepo.forks_count)}</span>
           </div>
           <div className="modal-stat-card">
-            <span className="modal-stat-label">Language</span>
+            <span className="modal-stat-label">{t.lang}</span>
             <span className="modal-stat-val lang" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {selectedRepo.language || 'N/A'}
+              {selectedRepo.language || t.notAvailable}
             </span>
           </div>
         </div>
 
         <div className="clone-box">
-          <span className="clone-title"><TerminalIcon /> Clone repository:</span>
+          <span className="clone-title"><TerminalIcon /> {t.clone}</span>
           <div className="clone-input-row">
             <code className="clone-command">git clone {selectedRepo.html_url}.git</code>
             <button type="button" onClick={() => copyCloneCommand(selectedRepo.html_url)} className="btn-clone-copy">
               {copiedClone ? <CheckIcon /> : <CopyIcon />}
-              <span>{copiedClone ? 'COPIED' : 'COPY'}</span>
+              <span>{copiedClone ? t.copied : t.copy}</span>
             </button>
           </div>
         </div>
@@ -78,14 +81,15 @@ export function RepoModal({
           <button
             type="button"
             onClick={() => toggleBookmark(selectedRepo)}
-            className={`btn-modal-bookmark ${bookmarks.some(b => b.id === selectedRepo.id) ? 'active' : ''}`}
+            className={`btn-modal-bookmark ${isBookmarked ? 'active' : ''}`}
+            aria-pressed={isBookmarked}
           >
-            <BookmarkIcon filled={bookmarks.some(b => b.id === selectedRepo.id)} />
-            <span>{bookmarks.some(b => b.id === selectedRepo.id) ? 'BOOKMARKED' : 'BOOKMARK'}</span>
+            <BookmarkIcon filled={isBookmarked} />
+            <span>{isBookmarked ? t.bookmarked : t.bookmark}</span>
           </button>
           <a href={selectedRepo.html_url} target="_blank" rel="noopener noreferrer" className="btn-modal-github">
             <GithubIcon />
-            <span>VISIT GITHUB</span>
+            <span>{t.visit}</span>
             <ExternalLinkIcon />
           </a>
         </div>

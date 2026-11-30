@@ -1,9 +1,48 @@
 import { RepoCard } from './components/RepoCard';
 import { RepoModal } from './components/RepoModal';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { FALLBACK_REPOSITORIES, PRESET_TAGS, STAR_OPTIONS, LANGUAGE_OPTIONS } from './constants';
-import { SearchIcon, StarIcon, ForkIcon, BookmarkIcon, ExternalLinkIcon, CopyIcon, CheckIcon, CalendarIcon, CloseIcon, TerminalIcon, GithubIcon, CodeIcon, WorldIcon } from './components/Icons';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  FALLBACK_REPOSITORIES,
+  FALLBACK_SNAPSHOT_DATE,
+  LEGACY_FALLBACK_IDS,
+  PRESET_TAGS,
+  STAR_OPTIONS,
+  LANGUAGE_OPTIONS
+} from './constants';
+import { SearchIcon, BookmarkIcon, CloseIcon, CodeIcon, WorldIcon } from './components/Icons';
 import { dict } from './i18n';
+
+const DISCOVERY_DAYS = 30;
+const DISCOVERY_MIN_STARS = 1000;
+
+// Default discovery favors established, recently pushed projects over the all-time star leaderboard.
+export function buildSearchRequest({ query = '', topic = '', language = 'all', minStars = 0, now = new Date() } = {}) {
+  const parts = [];
+  const term = query.trim();
+
+  if (term) parts.push(term);
+  if (topic && topic !== 'all') parts.push(topic);
+  if (language && language !== 'all') parts.push(`language:${language}`);
+  if (minStars > 0) parts.push(`stars:>=${minStars}`);
+
+  const isDefaultDiscovery = parts.length === 0;
+
+  if (isDefaultDiscovery) {
+    const since = new Date(now.getTime() - DISCOVERY_DAYS * 86400000).toISOString().slice(0, 10);
+    parts.push(`stars:>=${DISCOVERY_MIN_STARS}`, `pushed:>=${since}`, 'archived:false');
+  }
+
+  const q = parts.join(' ');
+  const sortParams = isDefaultDiscovery ? '&sort=stars&order=desc' : '';
+
+  return {
+    q,
+    sort: isDefaultDiscovery ? 'stars' : undefined,
+    order: isDefaultDiscovery ? 'desc' : undefined,
+    isDefaultDiscovery,
+    url: `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}${sortParams}&per_page=30`
+  };
+}
 
 // Bookmarks persistence
 const BOOKMARKS_STORAGE_KEY = 'opy_bookmarks';
@@ -79,13 +118,14 @@ export function parseStoredBookmarks(raw) {
             : NaN;
 
       if (Number.isSafeInteger(numericId) && numericId > 0) {
+        const canonicalId = LEGACY_FALLBACK_IDS[numericId] ?? numericId;
         const fallback = FALLBACK_REPOSITORIES.find(
-          repo => repo.id === numericId
+          repo => repo.id === canonicalId
         );
 
         if (fallback) {
           snapshot = fallback;
-          id = numericId;
+          id = fallback.id;
         } else {
           unrecoverableIds.push(numericId);
         }
@@ -133,6 +173,7 @@ export function writeStoredBookmarks(bookmarks) {
 
 export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [submittedQuery, setSubmittedQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState('all');
   const [minStars, setMinStars] = useState(0);
@@ -240,38 +281,18 @@ export default function App() {
     };
   }, [selectedRepo]);
 
-  const fetchGitHubRepos = async (queryTerm, tagTerm, langTerm, starsTerm, signal, token) => {
+  const fetchGitHubRepos = async (queryTerm, topicTerm, langTerm, starsTerm, signal, token) => {
     const isStale = () => token !== searchTokenRef.current;
 
     setIsLoading(true);
     setApiNotice(null);
 
-    const queryParts = [];
-
-    if (queryTerm.trim()) {
-      queryParts.push(queryTerm.trim());
-    }
-
-    if (tagTerm && tagTerm !== 'all' && tagTerm.trim() !== '') {
-      if (tagTerm === 'learn') {
-        queryParts.push('topic:education');
-      } else {
-        queryParts.push(`topic:${tagTerm}`);
-      }
-    }
-
-    if (langTerm && langTerm !== 'all') {
-      queryParts.push(`language:${langTerm}`);
-    }
-
-    if (starsTerm > 0) {
-      queryParts.push(`stars:>=${starsTerm}`);
-    } else if (queryParts.length === 0) {
-      queryParts.push('stars:>1000');
-    }
-
-    const q = queryParts.join(' ');
-    const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=30`;
+    const { url } = buildSearchRequest({
+      query: queryTerm,
+      topic: topicTerm,
+      language: langTerm,
+      minStars: starsTerm
+    });
 
     try {
       const res = await fetch(url, {
@@ -284,14 +305,29 @@ export default function App() {
       if (isStale()) return;
 
       if (!res.ok) {
-        const source = isUsingFallback ? 'Showing local featured repositories' : 'Displaying latest results';
+        const source = isUsingFallback ? t.fallbackSource : t.latestSource;
 
         if (res.status === 429) {
-          setApiNotice(`Rate limit reached. ${source}.`);
+          let detail = '';
+          const retryAfter = res.headers?.get?.('retry-after');
+          const remaining = res.headers?.get?.('x-ratelimit-remaining');
+          const reset = res.headers?.get?.('x-ratelimit-reset');
+
+          if (retryAfter) {
+            detail = t.retryAfter(retryAfter);
+          } else if (remaining === '0' && reset) {
+            const seconds = Math.ceil((Number(reset) * 1000 - Date.now()) / 1000);
+
+            if (Number.isFinite(seconds)) {
+              detail = t.retryAfter(Math.max(0, seconds));
+            }
+          }
+
+          setApiNotice(t.rateLimit(source, detail));
         } else if (res.status === 403) {
-          setApiNotice(`API access forbidden. ${source}.`);
+          setApiNotice(t.apiForbidden(source));
         } else {
-          setApiNotice(`GitHub API error (${res.status}). ${source}.`);
+          setApiNotice(t.apiError(res.status, source));
         }
 
         return;
@@ -317,8 +353,8 @@ export default function App() {
 
       console.warn('Network issue fetching GitHub repos:', err);
 
-      const source = isUsingFallback ? 'Showing local featured repositories' : 'Displaying latest results';
-      setApiNotice(`Connection issue. ${source}.`);
+      const source = isUsingFallback ? t.fallbackSource : t.latestSource;
+      setApiNotice(t.connectionIssue(source));
     } finally {
       if (!isStale()) {
         setIsLoading(false);
@@ -326,8 +362,13 @@ export default function App() {
     }
   };
 
+  const topicQueryFor = (tagId) => PRESET_TAGS.find(tag => tag.id === tagId)?.query || '';
+
   // Single entry point for every search: owns the AbortController and the request token.
   const runSearch = (queryTerm, tagTerm, langTerm, starsTerm, { debounce = 0 } = {}) => {
+    // Using any search control means the user left the personal collection view.
+    if (onlyBookmarks) setOnlyBookmarks(false);
+
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
@@ -344,7 +385,7 @@ export default function App() {
       searchControllerRef.current = controller;
       const token = ++searchTokenRef.current;
 
-      fetchGitHubRepos(queryTerm, tagTerm, langTerm, starsTerm, controller.signal, token);
+      fetchGitHubRepos(queryTerm, topicQueryFor(tagTerm), langTerm, starsTerm, controller.signal, token);
     };
 
     if (debounce > 0) {
@@ -372,23 +413,33 @@ export default function App() {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    setSubmittedQuery(searchQuery);
     runSearch(searchQuery, selectedTag, selectedLanguage, minStars);
   };
 
   const handleTagChange = (tagId) => {
     const nextTag = selectedTag === tagId ? '' : tagId;
     setSelectedTag(nextTag);
-    runSearch(searchQuery, nextTag, selectedLanguage, minStars, { debounce: 350 });
+    runSearch(submittedQuery, nextTag, selectedLanguage, minStars, { debounce: 350 });
   };
 
   const handleLanguageChange = (lang) => {
     setSelectedLanguage(lang);
-    runSearch(searchQuery, selectedTag, lang, minStars, { debounce: 350 });
+    runSearch(submittedQuery, selectedTag, lang, minStars, { debounce: 350 });
   };
 
   const handleStarsChange = (stars) => {
     setMinStars(stars);
-    runSearch(searchQuery, selectedTag, selectedLanguage, stars, { debounce: 350 });
+    runSearch(submittedQuery, selectedTag, selectedLanguage, stars, { debounce: 350 });
+  };
+
+  const handleResetSearch = () => {
+    setSearchQuery('');
+    setSubmittedQuery('');
+    setSelectedTag('');
+    setSelectedLanguage('all');
+    setMinStars(0);
+    runSearch('', '', 'all', 0);
   };
 
   // Filtered repositories based on bookmark filter
@@ -399,6 +450,9 @@ export default function App() {
 
     return repositories;
   }, [repositories, onlyBookmarks, bookmarks]);
+
+  const isDefaultDiscovery =
+    !submittedQuery && !selectedTag && selectedLanguage === 'all' && minStars === 0;
 
   const copyCloneCommand = async (gitUrl) => {
     try {
@@ -423,20 +477,22 @@ export default function App() {
   };
 
   const formatDate = (dateString) => {
+    if (!dateString) return t.recent;
+
     try {
       const date = new Date(dateString);
 
       if (Number.isNaN(date.getTime())) {
-        return 'Recent';
+        return t.recent;
       }
 
-      return date.toLocaleDateString('en-US', {
+      return date.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', {
         month: 'short',
         day: 'numeric',
         year: 'numeric'
       });
     } catch {
-      return 'Recent';
+      return t.recent;
     }
   };
 
@@ -452,7 +508,7 @@ export default function App() {
             </div>
             <p className="app-subtitle">
               {t.subtitle}{' '}
-              <span style={{ color: 'var(--text-dim)' }}>by </span>
+              <span style={{ color: 'var(--text-dim)' }}>{t.by}{' '}</span>
               <a
                 href="https://github.com/Gergmdev"
                 target="_blank"
@@ -469,8 +525,8 @@ export default function App() {
               type="button"
               onClick={() => setLang(prev => prev === 'en' ? 'es' : 'en')}
               className={`btn-bookmark-counter ${lang === 'es' ? 'active' : ''}`}
-              aria-label="Cambiar idioma"
-              title="Cambiar idioma"
+              aria-label={t.switchLanguage}
+              title={t.switchLanguage}
             >
               <WorldIcon />
             </button>
@@ -478,8 +534,8 @@ export default function App() {
               type="button"
               onClick={() => setOnlyBookmarks(!onlyBookmarks)}
               className={`btn-bookmark-counter ${onlyBookmarks ? 'active' : ''}`}
-              title={onlyBookmarks ? t.showAll : 'Ver repositorios guardados'}
-              aria-label="Ver marcadores guardados"
+              title={onlyBookmarks ? t.showAll : t.showBookmarks}
+              aria-label={onlyBookmarks ? t.showAll : t.showBookmarks}
             >
               <BookmarkIcon filled={onlyBookmarks} />
               <span>{bookmarks.length}</span>
@@ -503,12 +559,13 @@ export default function App() {
             {searchQuery && (
               <button
                 type="button"
+                className="btn-clear-search"
+                aria-label={t.clearSearch}
                 onClick={() => {
                   setSearchQuery('');
+                  setSubmittedQuery('');
                   runSearch('', selectedTag, selectedLanguage, minStars);
                 }}
-                className="btn-clear-search"
-                aria-label="Clear search"
               >
                 <CloseIcon />
               </button>
@@ -530,7 +587,7 @@ export default function App() {
             >
               {STAR_OPTIONS.map(opt => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t.starOptionLabels[opt.value]}
                 </option>
               ))}
             </select>
@@ -541,12 +598,12 @@ export default function App() {
             <select
               value={selectedLanguage}
               onChange={e => handleLanguageChange(e.target.value)}
-              aria-label="Filter by programming language"
+              aria-label={t.langFilter}
               className="custom-select"
             >
               {LANGUAGE_OPTIONS.map(opt => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t.languageOptionLabels[opt.value]}
                 </option>
               ))}
             </select>
@@ -554,7 +611,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Context Chips Carousel */}
+        {/* Context Chips */}
         <div className="chips-row">
           {PRESET_TAGS.map(tag => {
             const isActive = selectedTag === tag.id;
@@ -566,7 +623,7 @@ export default function App() {
                 onClick={() => handleTagChange(tag.id)}
                 className={`chip-btn ${isActive ? 'active' : ''}`}
               >
-                {tag.label}
+                {t.tagLabels[tag.id]}
               </button>
             );
           })}
@@ -581,7 +638,7 @@ export default function App() {
                 type="button"
                 onClick={() => setApiNotice(null)}
                 style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}
-                aria-label="Close notice"
+                aria-label={t.closeNotice}
               >
                 <CloseIcon />
               </button>
@@ -594,7 +651,7 @@ export default function App() {
           <div className="bookmarks-bar">
             <span className="bookmarks-bar-title">
               <BookmarkIcon filled={true} />
-              Showing Bookmarks ({displayedRepos.length})
+              {t.savedCount(displayedRepos.length)}
             </span>
             <button
               type="button"
@@ -604,6 +661,13 @@ export default function App() {
               {t.showAll}
             </button>
           </div>
+        )}
+
+        {/* Discovery / fallback context */}
+        {!onlyBookmarks && !isLoading && (isUsingFallback || isDefaultDiscovery) && (
+          <p className="results-meta">
+            {isUsingFallback ? t.fallbackHint(FALLBACK_SNAPSHOT_DATE) : t.discoveryHint}
+          </p>
         )}
 
         {/* Repositories Grid */}
@@ -626,6 +690,15 @@ export default function App() {
                   ? t.bookmarkEmpty
                   : t.emptyDesc}
               </p>
+              {!onlyBookmarks && (
+                <button
+                  type="button"
+                  onClick={handleResetSearch}
+                  className="btn-show-all"
+                >
+                  {t.resetSearch}
+                </button>
+              )}
             </div>
           ) : (
             <div className="repos-grid">
@@ -638,6 +711,7 @@ export default function App() {
                   setSelectedRepo={setSelectedRepo}
                   formatNumber={formatNumber}
                   formatDate={formatDate}
+                  t={t}
                 />
               ))}
             </div>
@@ -646,9 +720,9 @@ export default function App() {
 
         {/* Footer */}
         <footer className="app-footer">
-          <span>OPY — Open-Source Browser</span>
+          <span>{t.footerLabel}</span>
           <span>
-            by{' '}
+            {t.by}{' '}
             <a
               href="https://github.com/Gergmdev"
               target="_blank"
@@ -672,6 +746,7 @@ export default function App() {
           formatNumber={formatNumber}
           copiedClone={copiedClone}
           copyCloneCommand={copyCloneCommand}
+          t={t}
         />
       )}
     </div>
