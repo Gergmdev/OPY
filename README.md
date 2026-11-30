@@ -2,6 +2,17 @@
 
 OPY is a frontend-only GitHub repository discovery app built as a personal portfolio project. Instead of repeating the all-time star leaderboard, its default view surfaces **non-archived repositories with at least 1,000 stars that were pushed in the last 30 days, sorted by stars**. Topic chips, text search and filters let you narrow that set, and bookmarks keep interesting repositories in the browser.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/opy-desk.jpeg" alt="OPY desktop view" width="820" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/opy-tab.jpeg" alt="OPY tablet view" width="420" />
+  <img src="docs/screenshots/opy-mob.jpeg" alt="OPY mobile view" width="220" />
+</p>
+
 ## Why OPY
 
 GitHub search is broad; OPY is opinionated about signal. The default request is explicit and visible in the UI: `stars:>=1000 pushed:>=<last 30 days> archived:false`, sorted by `stars`. Explicit searches use GitHub's best match instead. These are search rules, not curated lists — no invented scores, rankings or editorial claims.
