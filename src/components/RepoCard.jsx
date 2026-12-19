@@ -12,7 +12,9 @@ export function RepoCard({ repo, isBookmarked, toggleBookmark, setSelectedRepo, 
           <div className="card-identity">
             <img
               src={repo.owner.avatar_url}
-              alt={repo.owner.login}
+              alt=""
+              width="36"
+              height="36"
               className="card-avatar"
               loading="lazy"
             />

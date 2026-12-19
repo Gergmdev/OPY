@@ -63,7 +63,6 @@ export function parseStoredBookmarks(raw) {
     return [];
   }
 
-  // Support legacy arrays and the current versioned format.
   let rawItems = [];
 
   if (Array.isArray(parsed)) {
@@ -86,7 +85,6 @@ export function parseStoredBookmarks(raw) {
     let snapshot = null;
     let id = null;
 
-    // Full repository snapshot.
     if (entry && typeof entry === 'object') {
       const validSnapshot =
         Number.isSafeInteger(entry.id) &&
@@ -112,7 +110,6 @@ export function parseStoredBookmarks(raw) {
         id = entry.id;
       }
     } else {
-      // Legacy numeric IDs.
       const numericId =
         typeof entry === 'number'
           ? entry
@@ -135,7 +132,6 @@ export function parseStoredBookmarks(raw) {
       }
     }
 
-    // Avoid duplicate bookmarks.
     if (snapshot && !seen.has(id)) {
       seen.add(id);
       validBookmarks.push(snapshot);
@@ -239,7 +235,7 @@ export default function App() {
     });
   };
 
-  // Manage Modal Focus, Focus Trap and Escape Key
+  // Modal focus trap and Escape handling.
   const isModalOpen = Boolean(selectedRepo || selectedArticle);
 
   useEffect(() => {
@@ -379,7 +375,7 @@ export default function App() {
         setIsUsingFallback(false);
         setApiNotice(null);
       } else {
-        // Even if empty result, we treat as successful search but no items.
+        // An empty result is a successful search, not a failure.
         setIsUsingFallback(false);
         setRepositories([]);
         setApiNotice(null);
@@ -432,7 +428,6 @@ export default function App() {
     }
   };
 
-  // Initial load
   useEffect(() => {
     runSearch('', selectedTag, selectedLanguage, minStars);
 
@@ -479,7 +474,6 @@ export default function App() {
     runSearch('', '', 'all', 0);
   };
 
-  // Filtered repositories based on bookmark filter
   const displayedRepos = useMemo(() => {
     if (onlyBookmarks) {
       return bookmarks;
@@ -535,7 +529,7 @@ export default function App() {
 
   return (
     <div className="page-wrapper">
-      <main className="main-frame">
+      <main className="main-frame" inert={isModalOpen}>
         {/* Header */}
         <header className="app-header">
           <div className="brand-block">
@@ -562,6 +556,7 @@ export default function App() {
               type="button"
               onClick={() => setOnlyBookmarks(!onlyBookmarks)}
               className={`btn-bookmark-counter ${onlyBookmarks ? 'active' : ''}`}
+              aria-pressed={onlyBookmarks}
               title={onlyBookmarks ? t.showAll : t.showBookmarks}
               aria-label={onlyBookmarks ? t.showAll : t.showBookmarks}
             >
@@ -579,9 +574,13 @@ export default function App() {
             </span>
             <input
               type="text"
+              name="search"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder={t.searchPlaceholder}
+              aria-label={t.searchPlaceholder}
+              autoComplete="off"
+              spellCheck={false}
               className="search-input"
             />
             {searchQuery && (
@@ -619,7 +618,7 @@ export default function App() {
                 </option>
               ))}
             </select>
-            <span className="select-arrow">▼</span>
+            <span className="select-arrow" aria-hidden="true">▼</span>
           </div>
 
           <div className="custom-select-wrap">
@@ -635,7 +634,7 @@ export default function App() {
                 </option>
               ))}
             </select>
-            <span className="select-arrow">▼</span>
+            <span className="select-arrow" aria-hidden="true">▼</span>
           </div>
         </div>
 
@@ -650,6 +649,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleTagChange(tag.id)}
                 className={`chip-btn ${isActive ? 'active' : ''}`}
+                aria-pressed={isActive}
               >
                 {t.tagLabels[tag.id]}
               </button>
@@ -710,9 +710,9 @@ export default function App() {
         )}
 
         {/* Repositories Grid */}
-        <div className="repos-container">
+        <div className="repos-container" aria-busy={isLoading}>
           {isLoading ? (
-            <div className="state-box">
+            <div className="state-box" role="status">
               <div className="spinner" />
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--violet-light)', letterSpacing: 1 }}>
                 {t.loading}

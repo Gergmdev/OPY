@@ -33,7 +33,7 @@ const createGitHubResponse = (items, status = 200) => ({
 });
 
 const submitSearch = (query) => {
-  const input = screen.getByPlaceholderText('Search projects...');
+  const input = screen.getByPlaceholderText('Search projects');
   fireEvent.change(input, { target: { value: query } });
   fireEvent.submit(input.closest('form'));
 };
@@ -60,7 +60,7 @@ const openReactModal = async () => {
   return { card, modal };
 };
 
-describe('OPY Comprehensive Tests', () => {
+describe('OPY', () => {
   beforeEach(() => {
     localStorage.clear();
     // Seed today's daily picks so the Today strip adds no fetch calls to these tests.
@@ -179,7 +179,7 @@ describe('OPY Comprehensive Tests', () => {
   it('updates search query state', () => {
     render(<App />);
 
-    const input = screen.getByPlaceholderText('Search projects...');
+    const input = screen.getByPlaceholderText('Search projects');
 
     fireEvent.change(input, { target: { value: 'rust' } });
 
@@ -198,7 +198,7 @@ describe('OPY Comprehensive Tests', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
-  it('H-02: preserves local fallback repositories after an initial HTTP failure', async () => {
+  it('preserves local fallback repositories after an initial HTTP failure', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(createGitHubResponse([], 429))
@@ -215,7 +215,7 @@ describe('OPY Comprehensive Tests', () => {
     ).toBeInTheDocument();
   });
 
-  it('H-02: preserves successful GitHub results after a subsequent HTTP failure', async () => {
+  it('preserves successful GitHub results after a subsequent HTTP failure', async () => {
     const successfulRepo = createValidRepo({
       id: 900001,
       name: 'h02-success-repo'
@@ -248,7 +248,7 @@ describe('OPY Comprehensive Tests', () => {
     ).toBeInTheDocument();
   });
 
-  it('H-02: preserves successful GitHub results after a network failure', async () => {
+  it('preserves successful GitHub results after a network failure', async () => {
     const successfulRepo = createValidRepo({
       id: 900002,
       name: 'h02-network-repo'
@@ -281,7 +281,7 @@ describe('OPY Comprehensive Tests', () => {
     ).toBeInTheDocument();
   });
 
-  it('H-02: replaces fallback results and clears the notice after recovery', async () => {
+  it('replaces fallback results and clears the notice after recovery', async () => {
     const recoveredRepo = createValidRepo({
       id: 900003,
       name: 'h02-recovered-repo'
@@ -316,9 +316,9 @@ describe('OPY Comprehensive Tests', () => {
     ).not.toBeInTheDocument();
   });
 
-  // H-03: Modal focus management
+  // Modal focus management
 
-  it('H-03: moves focus into the modal when it opens', async () => {
+  it('moves focus into the modal when it opens', async () => {
     mockElementVisibility();
 
     const { modal } = await openReactModal();
@@ -329,7 +329,7 @@ describe('OPY Comprehensive Tests', () => {
     expect(document.activeElement).toBe(firstFocusable);
   });
 
-  it('H-03: Tab moves focus from the last element to the first', async () => {
+  it('Tab moves focus from the last element to the first', async () => {
     mockElementVisibility();
 
     const { modal } = await openReactModal();
@@ -347,7 +347,7 @@ describe('OPY Comprehensive Tests', () => {
     expect(document.activeElement).toBe(first);
   });
 
-  it('H-03: Shift+Tab moves focus from the first element to the last', async () => {
+  it('Shift+Tab moves focus from the first element to the last', async () => {
     mockElementVisibility();
 
     const { modal } = await openReactModal();
@@ -365,7 +365,7 @@ describe('OPY Comprehensive Tests', () => {
     expect(document.activeElement).toBe(last);
   });
 
-  it('H-03: keeps focus inside the modal if focus moves outside', async () => {
+  it('keeps focus inside the modal if focus moves outside', async () => {
     mockElementVisibility();
 
     const { modal } = await openReactModal();
@@ -382,7 +382,7 @@ describe('OPY Comprehensive Tests', () => {
     expect(document.activeElement).toBe(first);
   });
 
-  it('H-03: Escape closes the modal and restores focus to the opening card', async () => {
+  it('Escape closes the modal and restores focus to the opening card', async () => {
     mockElementVisibility();
 
     const { card } = await openReactModal();
@@ -395,7 +395,7 @@ describe('OPY Comprehensive Tests', () => {
     expect(document.activeElement).toBe(card);
   });
 
-  it('H-04: displays Recent when a repository has an invalid update date', async () => {
+  it('displays Recent when a repository has an invalid update date', async () => {
     const invalidDateRepo = createValidRepo({
       id: 900004,
       name: 'h04-invalid-date',
@@ -420,7 +420,7 @@ describe('OPY Comprehensive Tests', () => {
     expect(screen.getByText('Recent')).toBeInTheDocument();
   });
 
-  it('H-05: bookmark keyboard interaction does not open the modal', async () => {
+  it('bookmark keyboard interaction does not open the modal', async () => {
     render(<App />);
 
     const bookmarkButton = await screen.findByRole('button', {
@@ -596,7 +596,7 @@ describe('OPY Comprehensive Tests', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset search' }));
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText('Search projects...')).toHaveValue('');
+      expect(screen.getByPlaceholderText('Search projects')).toHaveValue('');
       expect(screen.getByLabelText('Filter by programming language')).toHaveValue('all');
       expect(screen.getByLabelText('Filter by stars')).toHaveValue('0');
       expect(screen.getByRole('button', { name: 'Learn' })).not.toHaveClass('active');

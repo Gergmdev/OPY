@@ -31,7 +31,7 @@ export function ArticleModal({ modalRef, article, setSelectedArticle, formatDate
           </button>
         </div>
 
-        <p className="modal-desc">{article.description || t.noDescriptionModal}</p>
+        <p className="modal-desc">{article.description || t.noDescription}</p>
 
         <div className="article-meta-row">
           {article.publishedAt && (

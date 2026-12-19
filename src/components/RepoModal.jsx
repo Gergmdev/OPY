@@ -26,7 +26,7 @@ export function RepoModal({
       >
         <div className="modal-header">
           <div className="modal-author-row">
-            <img src={selectedRepo.owner.avatar_url} alt={selectedRepo.owner.login} className="modal-avatar" />
+            <img src={selectedRepo.owner.avatar_url} alt="" width="48" height="48" className="modal-avatar" />
             <div style={{ minWidth: 0 }}>
               <a href={selectedRepo.owner.html_url} target="_blank" rel="noopener noreferrer" className="card-owner">
                 @{selectedRepo.owner.login}
@@ -39,7 +39,7 @@ export function RepoModal({
           </button>
         </div>
 
-        <p className="modal-desc">{selectedRepo.description || t.noDescriptionModal}</p>
+        <p className="modal-desc">{selectedRepo.description || t.noDescription}</p>
 
         <div className="modal-stats-grid">
           <div className="modal-stat-card">

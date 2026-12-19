@@ -61,7 +61,6 @@ export function normalizeArticle(entry) {
     title,
     description: typeof entry.description === 'string' ? entry.description.trim() : '',
     url,
-    coverImage: firstString(entry.cover_image, entry.coverImage),
     tags: tags.filter(tag => typeof tag === 'string').slice(0, 5),
     author: firstString(entry.user?.name, entry.author),
     publishedAt: firstString(entry.published_at, entry.publishedAt)
