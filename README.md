@@ -28,7 +28,6 @@ GitHub search is broad; OPY is opinionated about signal. The default request is 
 - **Personal collection** — bookmarks persist in `localStorage` with a versioned schema, validation, deduplication and migration from the older id-only format.
 - **Honest offline sample** — when GitHub is unavailable, OPY shows a small, dated snapshot of two real repositories and labels it as an offline sample. Previous successful results are preserved on later failures.
 - **Rate-limit awareness** — error notices use `Retry-After` or `X-RateLimit-Reset` when GitHub provides them, instead of a generic message.
-- **English / Spanish** — one dictionary drives all interface text, including cards, modal, filters, errors and states.
 - **Keyboard support** — cards open with Enter/Space, the modal traps focus and restores it on close, and visible focus rings follow the existing visual language.
 
 ## Typical flow
@@ -82,7 +81,7 @@ GitHub's unauthenticated search API is rate limited; OPY does not use a token or
 
 Between the topic chips and the results grid, OPY shows one article and one repository for the day:
 
-- **Article** — dev.to's public API (`tags=ai,design,webdev&top=7`), no key required. The article content is English; only the interface follows the selected language.
+- **Article** — dev.to's public API (`tags=ai,design,webdev&top=7`), no key required. Article content and the interface are in English.
 - **Repository** — GitHub Search with `topic:ai stars:>=500 pushed:>=<14 days ago> archived:false`, sorted by stars.
 
 Both are chosen deterministically from the response using the local date, so every visitor sees the same pair that day and it changes at local midnight. The picks are cached under `opy_daily`; a source that fails is retried on the next load instead of being cached as if it succeeded. When a source is unavailable, an offline sample is shown and labelled.
@@ -100,7 +99,7 @@ index.html            Document metadata and font loading
 src/App.jsx           Search orchestration, bookmarks, modal focus, layout
 src/constants.js      Offline snapshot, topic queries, filter values, daily fallbacks
 src/daily.js          Date-seeded picks, daily cache, dev.to and GitHub fetchers
-src/i18n.js           English and Spanish dictionary
+src/i18n.js           Interface text (English)
 src/components/       RepoCard, RepoModal, DailyStrip, ArticleModal, Icons
 src/index.css         Visual system and responsive layout
 src/App.test.jsx      Behaviour and regression tests
@@ -117,4 +116,4 @@ src/App.test.jsx      Behaviour and regression tests
 
 ## Tests
 
-`npm test` runs the suite once. Coverage includes bookmark persistence and migration, legacy id recovery, fallback preservation on HTTP/network failures, rate-limit header handling, focus trapping and restoration, keyboard isolation of card actions, invalid dates, query construction, translation parity and language switching.
+`npm test` runs the suite once. Coverage includes bookmark persistence and migration, legacy id recovery, fallback preservation on HTTP/network failures, rate-limit header handling, focus trapping and restoration, keyboard isolation of card actions, invalid dates, query construction, and the daily date-seeded picks and cache.

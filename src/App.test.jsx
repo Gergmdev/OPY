@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import App, { buildSearchRequest, readStoredBookmarks } from './App';
 import { DAILY_STORAGE_KEY, dateKey } from './daily';
@@ -487,9 +487,8 @@ describe('OPY Comprehensive Tests', () => {
     ]);
   });
 
-  it('describes the 30-day traction rule in both languages', () => {
+  it('describes the 30-day traction rule', () => {
     expect(dict.en.discoveryHint).toContain('30 days');
-    expect(dict.es.discoveryHint).toContain('30 días');
   });
 
   it('displays the last push date on cards instead of the metadata update date', async () => {
@@ -515,22 +514,8 @@ describe('OPY Comprehensive Tests', () => {
     expect(date).not.toHaveTextContent('Jan 1, 2026');
   });
 
-  it('provides the same translation keys in both languages', () => {
-    expect(Object.keys(dict.es).sort()).toEqual(Object.keys(dict.en).sort());
-  });
-
-  it('translates cards and the modal when the language changes', async () => {
-    render(<App />);
-
-    fireEvent.click(screen.getByRole('button', { name: /Change language/i }));
-
-    const card = await screen.findByRole('button', { name: /Ver detalles de react/i });
-    fireEvent.click(card);
-
-    const modal = await screen.findByRole('dialog');
-
-    expect(within(modal).getByText('Clonar repositorio:')).toBeInTheDocument();
-    expect(within(modal).getByText('VISITAR GITHUB')).toBeInTheDocument();
+  it('provides the English interface text', () => {
+    expect(dict.en.close).toBe('Close');
   });
 
   it('uses rate-limit headers to show a real retry hint', async () => {

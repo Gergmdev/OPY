@@ -12,7 +12,7 @@ import {
   STAR_OPTIONS,
   LANGUAGE_OPTIONS
 } from './constants';
-import { SearchIcon, BookmarkIcon, CloseIcon, CodeIcon, WorldIcon } from './components/Icons';
+import { SearchIcon, BookmarkIcon, CloseIcon, CodeIcon } from './components/Icons';
 import { dict } from './i18n';
 
 const DISCOVERY_DAYS = 30;
@@ -189,8 +189,7 @@ export default function App() {
   const [onlyBookmarks, setOnlyBookmarks] = useState(false);
   const [copiedClone, setCopiedClone] = useState(false);
   const [apiNotice, setApiNotice] = useState(null);
-  const [lang, setLang] = useState('en');
-  const t = dict[lang];
+  const t = dict.en;
 
   const searchControllerRef = useRef(null);
   const searchTokenRef = useRef(0);
@@ -524,7 +523,7 @@ export default function App() {
         return t.recent;
       }
 
-      return date.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', {
+      return date.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
         year: 'numeric'
@@ -559,15 +558,6 @@ export default function App() {
           </div>
 
           <div className="bookmark-actions">
-            <button
-              type="button"
-              onClick={() => setLang(prev => prev === 'en' ? 'es' : 'en')}
-              className={`btn-bookmark-counter ${lang === 'es' ? 'active' : ''}`}
-              aria-label={t.switchLanguage}
-              title={t.switchLanguage}
-            >
-              <WorldIcon />
-            </button>
             <button
               type="button"
               onClick={() => setOnlyBookmarks(!onlyBookmarks)}
