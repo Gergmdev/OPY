@@ -63,7 +63,7 @@ export function parseStoredBookmarks(raw) {
     return [];
   }
 
-  let rawItems = [];
+  let rawItems;
 
   if (Array.isArray(parsed)) {
     rawItems = parsed;
