@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import App, { buildSearchRequest, readStoredBookmarks } from './App';
+import { DAILY_STORAGE_KEY, dateKey } from './daily';
 import { PRESET_TAGS, STAR_OPTIONS } from './constants';
 import { dict } from './i18n';
 
@@ -62,6 +63,24 @@ const openReactModal = async () => {
 describe('OPY Comprehensive Tests', () => {
   beforeEach(() => {
     localStorage.clear();
+    // Seed today's daily picks so the Today strip adds no fetch calls to these tests.
+    localStorage.setItem(
+      DAILY_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        date: dateKey(),
+        article: {
+          id: 1,
+          title: 'Daily test article',
+          description: '',
+          url: 'https://dev.to/test',
+          tag_list: [],
+          user: { name: 'tester' },
+          published_at: '2026-01-01T00:00:00Z'
+        },
+        repo: createValidRepo({ id: 777777, name: 'daily-sample-repo' })
+      })
+    );
     vi.clearAllMocks();
     vi.unstubAllGlobals();
     // Keep the fallback dataset deterministic; individual tests override this.

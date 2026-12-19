@@ -56,6 +56,24 @@ export const PRESET_TAGS = [
   { id: 'learn', query: 'topic:education stars:>=100 archived:false' }
 ];
 
+// Fallbacks for the daily picks. The article is an offline notice, not invented content.
+export const DAILY_FALLBACK_ARTICLE = {
+  id: null,
+  title: 'dev.to is unavailable right now',
+  description: "The daily article could not be loaded. Open dev.to to browse today's posts.",
+  url: 'https://dev.to/',
+  coverImage: '',
+  tags: [],
+  author: 'dev.to',
+  publishedAt: '',
+  sample: true
+};
+
+export const DAILY_FALLBACK_REPO = {
+  ...FALLBACK_REPOSITORIES[0],
+  sample: true
+};
+
 export const STAR_OPTIONS = [
   { value: 0 },
   { value: 10 },

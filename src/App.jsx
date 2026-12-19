@@ -1,5 +1,8 @@
 import { RepoCard } from './components/RepoCard';
 import { RepoModal } from './components/RepoModal';
+import { DailyStrip } from './components/DailyStrip';
+import { ArticleModal } from './components/ArticleModal';
+import { readDailyCache, writeDailyCache, fetchDailyArticle, fetchDailyRepo } from './daily';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   FALLBACK_REPOSITORIES,
@@ -180,6 +183,9 @@ export default function App() {
   const [repositories, setRepositories] = useState(FALLBACK_REPOSITORIES);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedRepo, setSelectedRepo] = useState(null);
+  const [selectedArticle, setSelectedArticle] = useState(null);
+  const [daily, setDaily] = useState(readDailyCache);
+  const [isDailyLoading, setIsDailyLoading] = useState(false);
   const [onlyBookmarks, setOnlyBookmarks] = useState(false);
   const [copiedClone, setCopiedClone] = useState(false);
   const [apiNotice, setApiNotice] = useState(null);
@@ -200,6 +206,31 @@ export default function App() {
     writeStoredBookmarks(bookmarks);
   }, [bookmarks]);
 
+  // Daily picks: fetch only what today's cache is missing, one request per source per day.
+  useEffect(() => {
+    const cached = readDailyCache();
+
+    if (cached.article && cached.repo) return;
+
+    const controller = new AbortController();
+    setIsDailyLoading(true);
+
+    (async () => {
+      const [article, repo] = await Promise.all([
+        cached.article ?? fetchDailyArticle(controller.signal).catch(() => null),
+        cached.repo ?? fetchDailyRepo(controller.signal).catch(() => null)
+      ]);
+
+      if (controller.signal.aborted) return;
+
+      setDaily({ article, repo });
+      writeDailyCache({ article, repo });
+      setIsDailyLoading(false);
+    })();
+
+    return () => controller.abort();
+  }, []);
+
   const toggleBookmark = (repo) => {
     setBookmarks(prev => {
       const exists = prev.some(b => b.id === repo.id);
@@ -210,12 +241,19 @@ export default function App() {
   };
 
   // Manage Modal Focus, Focus Trap and Escape Key
+  const isModalOpen = Boolean(selectedRepo || selectedArticle);
+
   useEffect(() => {
-    if (!selectedRepo) return;
+    if (!isModalOpen) return;
 
     const previousActiveElement = document.activeElement;
     const previousBodyOverflow = document.body.style.overflow;
     const modal = modalRef.current;
+
+    const closeModal = () => {
+      setSelectedRepo(null);
+      setSelectedArticle(null);
+    };
 
     const getFocusableElements = () => {
       if (!modal) return [];
@@ -240,7 +278,7 @@ export default function App() {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        setSelectedRepo(null);
+        closeModal();
         return;
       }
 
@@ -279,7 +317,7 @@ export default function App() {
         previousActiveElement.focus();
       }
     };
-  }, [selectedRepo]);
+  }, [isModalOpen]);
 
   const fetchGitHubRepos = async (queryTerm, topicTerm, langTerm, starsTerm, signal, token) => {
     const isStale = () => token !== searchTokenRef.current;
@@ -629,6 +667,17 @@ export default function App() {
           })}
         </div>
 
+        {/* Today picks */}
+        <DailyStrip
+          article={daily.article}
+          repo={daily.repo}
+          isLoading={isDailyLoading}
+          onOpenArticle={setSelectedArticle}
+          onOpenRepo={setSelectedRepo}
+          formatNumber={formatNumber}
+          t={t}
+        />
+
         {/* API Limit Notice */}
         <div aria-live="polite">
           {apiNotice && (
@@ -746,6 +795,16 @@ export default function App() {
           formatNumber={formatNumber}
           copiedClone={copiedClone}
           copyCloneCommand={copyCloneCommand}
+          t={t}
+        />
+      )}
+
+      {selectedArticle && (
+        <ArticleModal
+          modalRef={modalRef}
+          article={selectedArticle}
+          setSelectedArticle={setSelectedArticle}
+          formatDate={formatDate}
           t={t}
         />
       )}

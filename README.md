@@ -22,6 +22,7 @@ GitHub search is broad; OPY is opinionated about signal. The default request is 
 ## Features
 
 - **Activity-based discovery** — default results are recently pushed projects with at least 1,000 stars, not the top-starred repos of all time.
+- **Today picks** — one dev.to article and one AI repository, stable for the whole local day and cached in the browser.
 - **Explicit topic chips** — Frontend, Backend, Database, UI/UX, APIs, AI, DevTools and Learn map to named GitHub topics (`topic:...`), with one clear label-to-query mapping in `src/constants.js`. Learn adds `stars:>=100 archived:false`.
 - **Search and filters** — text search via the GitHub REST API, plus minimum stars and programming language filters. Filters use the last submitted query, so typing does not silently change an active search.
 - **Personal collection** — bookmarks persist in `localStorage` with a versioned schema, validation, deduplication and migration from the older id-only format.
@@ -77,6 +78,15 @@ Live demo: <https://opy-main.vercel.app/>. The app is frontend-only and does not
 
 GitHub's unauthenticated search API is rate limited; OPY does not use a token or a backend. It shows the last good results when a request fails.
 
+## Today picks
+
+Between the topic chips and the results grid, OPY shows one article and one repository for the day:
+
+- **Article** — dev.to's public API (`tags=ai,design,webdev&top=7`), no key required. The article content is English; only the interface follows the selected language.
+- **Repository** — GitHub Search with `topic:ai stars:>=500 pushed:>=<14 days ago> archived:false`, sorted by stars.
+
+Both are chosen deterministically from the response using the local date, so every visitor sees the same pair that day and it changes at local midnight. The picks are cached under `opy_daily`; a source that fails is retried on the next load instead of being cached as if it succeeded. When a source is unavailable, an offline sample is shown and labelled.
+
 ## Bookmarks and offline sample
 
 Bookmarks are stored under `opy_bookmarks` as `{ version, ids }`, where each saved item is a repository snapshot. Legacy arrays of numeric ids are still read and migrated to the current snapshot format.
@@ -88,9 +98,10 @@ The offline sample data in `src/constants.js` comes from a real GitHub API snaps
 ```
 index.html            Document metadata and font loading
 src/App.jsx           Search orchestration, bookmarks, modal focus, layout
-src/constants.js      Offline snapshot, topic queries, filter values
+src/constants.js      Offline snapshot, topic queries, filter values, daily fallbacks
+src/daily.js          Date-seeded picks, daily cache, dev.to and GitHub fetchers
 src/i18n.js           English and Spanish dictionary
-src/components/       RepoCard, RepoModal, Icons
+src/components/       RepoCard, RepoModal, DailyStrip, ArticleModal, Icons
 src/index.css         Visual system and responsive layout
 src/App.test.jsx      Behaviour and regression tests
 ```
@@ -99,6 +110,7 @@ src/App.test.jsx      Behaviour and regression tests
 
 - Unauthenticated GitHub search limits (~10 requests/minute); no retry queue or token support.
 - Results are capped at 30 items per request; there is no pagination or infinite scroll.
+- Today picks depend on dev.to and GitHub being reachable and on their public APIs staying stable; the offline sample covers outages.
 - Topic relevance depends on how repository maintainers use GitHub topics.
 - The offline sample is deliberately small and dated; it is not a full catalogue.
 - The source is public for portfolio viewing; no general license for reuse, modification or redistribution is included.
