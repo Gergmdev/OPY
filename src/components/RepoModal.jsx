@@ -27,7 +27,7 @@ export function RepoModal({
         <div className="modal-header">
           <div className="modal-author-row">
             <img src={selectedRepo.owner.avatar_url} alt="" width="48" height="48" className="modal-avatar" />
-            <div style={{ minWidth: 0 }}>
+            <div className="modal-author-block">
               <a href={selectedRepo.owner.html_url} target="_blank" rel="noopener noreferrer" className="card-owner">
                 @{selectedRepo.owner.login}
               </a>
@@ -52,7 +52,7 @@ export function RepoModal({
           </div>
           <div className="modal-stat-card">
             <span className="modal-stat-label">{t.lang}</span>
-            <span className="modal-stat-val lang" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span className="modal-stat-val lang">
               {selectedRepo.language || t.notAvailable}
             </span>
           </div>

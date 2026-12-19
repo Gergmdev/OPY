@@ -599,7 +599,7 @@ export default function App() {
             )}
           </div>
           <button type="submit" disabled={isLoading} className="btn-search">
-            {isLoading ? <div className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> : <span>{t.searchBtn}</span>}
+            {isLoading ? <div className="spinner spinner-sm" /> : <span>{t.searchBtn}</span>}
           </button>
         </form>
 
@@ -676,7 +676,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setApiNotice(null)}
-                style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer' }}
+                className="btn-notice-close"
                 aria-label={t.closeNotice}
               >
                 <CloseIcon />
@@ -714,7 +714,7 @@ export default function App() {
           {isLoading ? (
             <div className="state-box" role="status">
               <div className="spinner" />
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--violet-light)', letterSpacing: 1 }}>
+              <span className="loading-label">
                 {t.loading}
               </span>
             </div>
